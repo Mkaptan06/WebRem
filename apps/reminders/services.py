@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
-from .models import Reminder, ReminderOccurrence
+from .models import NotificationDelivery, Reminder, ReminderOccurrence
 from .recurrence import next_occurrence
 
 
@@ -65,10 +65,21 @@ def update_reminder(reminder, cleaned_data):
     reminder.timezone = settings.TIME_ZONE
     if schedule_changed:
         now = timezone.now()
-        ReminderOccurrence.objects.filter(
+        pending_occurrences = ReminderOccurrence.objects.filter(
             reminder=reminder,
             status=ReminderOccurrence.Status.PENDING,
+        )
+        NotificationDelivery.objects.filter(
+            occurrence__in=pending_occurrences,
+            status__in=(
+                NotificationDelivery.Status.QUEUED,
+                NotificationDelivery.Status.PROCESSING,
+            ),
         ).update(
+            status=NotificationDelivery.Status.CANCELLED,
+            updated_at=now,
+        )
+        pending_occurrences.update(
             status=ReminderOccurrence.Status.CANCELLED,
             acted_at=now,
             updated_at=now,
@@ -133,6 +144,15 @@ def record_occurrence_action(reminder, action, *, occurrence_id, snooze_until=No
         occurrence.save(
             update_fields=("status", "effective_at", "acted_at", "updated_at")
         )
+        occurrence.notifications.filter(
+            status__in=(
+                NotificationDelivery.Status.QUEUED,
+                NotificationDelivery.Status.PROCESSING,
+            )
+        ).update(
+            status=NotificationDelivery.Status.CANCELLED,
+            updated_at=now,
+        )
         reminder.next_run_at = snooze_until
         reminder.save(update_fields=("next_run_at", "updated_at"))
         ReminderOccurrence.objects.create(
@@ -151,6 +171,15 @@ def record_occurrence_action(reminder, action, *, occurrence_id, snooze_until=No
     occurrence.status = action
     occurrence.acted_at = now
     occurrence.save(update_fields=("status", "acted_at", "updated_at"))
+    occurrence.notifications.filter(
+        status__in=(
+            NotificationDelivery.Status.QUEUED,
+            NotificationDelivery.Status.PROCESSING,
+        )
+    ).update(
+        status=NotificationDelivery.Status.CANCELLED,
+        updated_at=now,
+    )
 
     if reminder.recurrence_type == Reminder.RecurrenceType.ONCE:
         if action == ReminderOccurrence.Status.DONE:

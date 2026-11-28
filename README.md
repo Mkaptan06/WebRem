@@ -48,9 +48,18 @@ Uygulama `http://127.0.0.1:8000/` adresinde açılır.
 - `/dashboard/`: giriş yapan kullanıcının yaklaşan hatırlatıcıları
 - `/reminders/`: kullanıcının kendi hatırlatıcılarını listeleme ve filtreleme
 - `/reminders/new/`: yeni hatırlatıcı oluşturma
+- `/settings/`: tarayıcı bildirim izni ve test bildirimi
 
 Hatırlatıcı kayıtları kullanıcıya özeldir. Uygulama başlık ve açıklama sınırlarını,
 geçmiş tarih/saat kontrolünü ve kullanıcı başına 10 kayıt sınırını sunucuda uygular.
+
+## Web Push bildirimleri
+
+VAPID anahtarları, cron secret'ı, Supabase Cron kurulumu ve test adımları için
+[bildirim kurulum kılavuzuna](docs/NOTIFICATIONS.md) bakın. Kullanıcıdan push
+izni yalnızca bildirim ayarlarında açıkça istediğinde alınır. Cihaz ve işletim
+sistemi teslimatı etkileyebilir; uygulama içi hatırlatıcılar izin durumundan
+bağımsızdır.
 
 ## Testler
 

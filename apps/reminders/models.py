@@ -170,3 +170,81 @@ class ReminderOccurrence(models.Model):
                 raise ValidationError(
                     {field: "Tarih ve saat bilgisi saat dilimi içermelidir."}
                 )
+
+
+class PushSubscription(models.Model):
+    """Bir kullanıcının tarayıcı Web Push aboneliği."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="push_subscriptions",
+    )
+    endpoint = models.TextField()
+    endpoint_hash = models.CharField(max_length=64, unique=True)
+    keys = models.JSONField(default=dict)
+    user_agent = models.CharField(max_length=255, blank=True)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(
+                fields=("user", "is_active"),
+                name="push_sub_user_active_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Web Push aboneliği ({self.user_id})"
+
+
+class NotificationDelivery(models.Model):
+    """Tek bir hatırlatıcı tekrarı için idempotent push gönderimi."""
+
+    class Status(models.TextChoices):
+        QUEUED = "queued", "Kuyrukta"
+        PROCESSING = "processing", "Gönderiliyor"
+        SENT = "sent", "Gönderildi"
+        FAILED = "failed", "Başarısız"
+        CANCELLED = "cancelled", "İptal edildi"
+
+    occurrence = models.ForeignKey(
+        ReminderOccurrence,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    subscription = models.ForeignKey(
+        PushSubscription,
+        on_delete=models.CASCADE,
+        related_name="deliveries",
+    )
+    status = models.CharField(
+        max_length=12,
+        choices=Status.choices,
+        default=Status.QUEUED,
+    )
+    attempts = models.PositiveSmallIntegerField(default=0)
+    next_attempt_at = models.DateTimeField(default=timezone.now)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    last_error = models.CharField(max_length=160, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("occurrence", "subscription"),
+                name="notify_occ_sub_uniq",
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=("status", "next_attempt_at"),
+                name="notify_status_next_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.occurrence_id}: {self.get_status_display()}"

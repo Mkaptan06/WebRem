@@ -159,6 +159,9 @@ button, input, textarea, select { font: inherit; }
 .confirm-card { padding: clamp(22px, 5vw, 32px); }
 .confirm-card h2 { margin: 0; font-size: 1.45rem; }
 .confirm-card > p:not(.eyebrow) { color: var(--color-muted); }
+.notification-settings { width: min(100%, 600px); }
+.notification-status { border-left: 3px solid var(--color-primary); padding: 10px 13px; background: var(--color-bg); }
+.notification-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-block: 20px; }
 [hidden] { display: none !important; }
 
 @media (max-width: 680px) {

@@ -62,6 +62,18 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
+CRON_SECRET = os.environ.get("CRON_SECRET", "")
+VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
+VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
+VAPID_CLAIMS_EMAIL = os.environ.get("VAPID_CLAIMS_EMAIL", "")
+WEB_PUSH_CONFIGURED = all(
+    (
+        VAPID_PUBLIC_KEY,
+        VAPID_PRIVATE_KEY,
+        VAPID_CLAIMS_EMAIL.startswith("mailto:"),
+        "@" in VAPID_CLAIMS_EMAIL.partition(":")[2],
+    )
+)
 SETTINGS_MODULE = os.environ.get("DJANGO_SETTINGS_MODULE", "")
 if not DATABASE_URL and SETTINGS_MODULE != "config.settings.test":
     raise ImproperlyConfigured(
