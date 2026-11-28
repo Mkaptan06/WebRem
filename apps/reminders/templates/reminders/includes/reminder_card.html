@@ -26,7 +26,7 @@
       <a class="text-action" href="{% url 'reminders:snooze' reminder.id %}">Ertele</a>
     {% endif %}
     <a class="text-action" href="{% url 'reminders:edit' reminder.id %}">Düzenle</a>
-    <form method="post" action="{% url 'reminders:delete' reminder.id %}" onsubmit="return confirm('Bu hatırlatıcıyı silmek istiyor musun?');">
+    <form method="post" action="{% url 'reminders:delete' reminder.id %}" data-confirm-delete>
       {% csrf_token %}
       <button class="text-action text-danger" type="submit">Sil</button>
     </form>

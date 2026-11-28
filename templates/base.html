@@ -4,7 +4,17 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f7f9f8">
+    <meta name="theme-color" content="#f7f9f8" id="theme-color-meta">
+    <script>
+      (() => {
+        try {
+          const theme = localStorage.getItem("webrem-theme");
+          if (theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+            document.documentElement.dataset.theme = "dark";
+          }
+        } catch (_) {}
+      })();
+    </script>
     <title>{% block title %}Webrem{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'css/base.css' %}">
   </head>
@@ -13,6 +23,7 @@
       <nav class="navigation page-width" aria-label="Ana menü">
         <a class="brand" href="{% url 'core:home' %}">Webrem</a>
         <div class="navigation-links">
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Koyu temaya geç" title="Temayı değiştir"><span aria-hidden="true" data-theme-icon>☾</span><span class="theme-toggle-label">Tema</span></button>
           {% if request.user.is_authenticated %}
             <a href="{% url 'core:dashboard' %}">Ana sayfa</a>
             <a href="{% url 'reminders:list' %}">Hatırlatıcılar</a>
@@ -30,13 +41,27 @@
     </header>
     <main class="page-width main-content">
       {% if messages %}
-        <div class="messages" aria-live="polite">
+        <div class="messages" aria-live="polite" aria-atomic="false">
           {% for message in messages %}
-            <p class="message message-{{ message.tags }}">{{ message }}</p>
+            <div class="message message-{{ message.tags }}" role="{% if 'error' in message.tags %}alert{% else %}status{% endif %}">
+              <p>{{ message }}</p><button type="button" class="message-dismiss" aria-label="Bildirimi kapat">×</button>
+            </div>
           {% endfor %}
         </div>
       {% endif %}
       {% block content %}{% endblock %}
     </main>
+    <dialog class="confirm-dialog" data-confirm-dialog aria-labelledby="confirm-title" aria-describedby="confirm-description">
+      <form method="dialog" class="confirm-card">
+        <p class="eyebrow">Onay gerekli</p>
+        <h2 id="confirm-title">Hatırlatıcı silinsin mi?</h2>
+        <p id="confirm-description">Bu işlem geri alınamaz.</p>
+        <div class="form-actions">
+          <button class="button button-danger" value="confirm" data-confirm-accept>Sil</button>
+          <button class="button button-secondary" value="cancel">Vazgeç</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="{% static 'js/app-ui.js' %}" defer></script>
   </body>
 </html>
