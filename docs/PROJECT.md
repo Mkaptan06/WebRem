@@ -92,11 +92,8 @@ hale getirmektir.
 -   Vercel'in sunucusuz çalışma modelini dikkate al. Yerel dosya
     sistemine kalıcı veri, kullanıcı yüklemesi veya oturum verisi yazma.
     Kalıcı veriler PostgreSQL'de tutulmalı.
--   Zamanlanmış hatırlatma gönderimi için uygulama isteklerinden
-    bağımsız bir zamanlayıcı/cron tetikleme yaklaşımı tasarla. Vercel
-    Cron veya uyumlu harici zamanlayıcı, korumalı bir Django
-    endpoint'ini tetikleyebilir. Endpoint tekrar çağrılsa bile aynı
-    hatırlatma aynı kullanıcıya birden fazla kez gönderilmemeli.
+-   Hatırlatıcılar yalnızca kullanıcı siteye giriş yaptığında gösterilir;
+    zamanlanmış push gönderimi veya tarayıcı izni kullanılmaz.
 -   Dağıtım öncesinde seçilen Django sürümü, Python sürümü ve Vercel
     Python runtime uyumluluğunu resmi dokümantasyondan doğrula. Çalışan
     yerel yapılandırmayı varsayarak deploy ayarı üretme.
@@ -407,54 +404,18 @@ veya sekme.
 -   Açık/koyu tema tercihi
 -   Saat dilimi tercihi (varsayılan Europe/Istanbul; ileride kullanıcı
     ayarına taşınabilir)
--   Bildirim izni ve bildirim durumunu açıklayan alan
+-   Hatırlatıcıların yalnızca site içinde göründüğünü açıklayan alan
 
-## 9. Bildirim sistemi
+## 9. Hatırlatıcıların gösterimi
 
-Hatırlatıcı ürününün temel vaadi doğru zamanda kullanıcıya ulaşmaktır.
-Bildirim sistemi sadece ana sayfada yaklaşan kayıtları listelemekten
-ibaret olmamalıdır.
-
-### 9.1 İlk sürüm yaklaşımı
-
--   Uygulama içi yaklaşan hatırlatıcılar her zaman bulunmalıdır.
--   Tarayıcı bildirimleri için kullanıcıdan açık izin istenmelidir.
-    Sayfa açılır açılmaz izinsiz bildirim gösterme.
--   Web Push kullanılacaksa Service Worker ve push subscription
-    kayıtları güvenli şekilde saklanmalıdır.
--   Kullanıcı izin vermediyse hatırlatıcılar uygulama içinde görünmeye
-    devam etmelidir.
--   Tarayıcı bildiriminin her koşulda teslim edileceği garanti
-    edilmemelidir. Tarayıcı/cihaz izinleri, tarayıcının kapalı olması ve
-    işletim sistemi ayarları teslimatı etkileyebilir.
--   Uygulama kapalıyken de bildirim gönderilmesi hedefleniyorsa sunucu
-    tarafı zamanlayıcı ve Web Push altyapısı gerekir.
-
-### 9.2 Zamanlanmış gönderim mimarisi
-
--   Veritabanında gönderilmesi gereken bildirimleri belirlemek için
-    sorgulanabilir bir yapı kur.
--   Zamanlayıcı, belirli aralıklarla korumalı bir backend endpoint'ini
-    çağırabilir.
--   Endpoint yalnızca gizli bir cron anahtarı veya güvenli imza
-    doğrulamasıyla çağrılabilmelidir.
--   Uygun zamanı gelen kayıtlar transaction içinde işlenmeli ve gönderim
-    durumu kaydedilmelidir.
--   Aynı olayın birden fazla kez gönderilmesini önlemek için benzersiz
-    occurrence/notification anahtarı ve idempotent işlem tasarla.
--   Gönderim başarısızlıklarında kontrollü retry ve hata loglaması
-    olmalıdır.
--   Vercel üzerinde uzun süre çalışan arka plan süreci varsayma.
-    Zamanlanmış işler kısa, tekrar çalıştırılabilir ve veritabanı
-    tabanlı olmalıdır.
--   Gerekli VAPID anahtarları ve cron secret environment variable olarak
-    saklanmalıdır.
-
-**Önemli ürün kararı:** E-posta bildirimi ilk sürümde zorunlu değildir.
-Ancak bildirim sağlayıcısını soyut bir servis olarak tasarla; ileride
-e-posta veya başka kanallar eklenebilsin. Web Push/cron entegrasyonu
-deploy ortamında doğrulanmadan "uygulama kapalıyken kesin bildirim
-gelir" iddiasında bulunma.
+-   Hatırlatıcılar yalnızca Webrem'e giriş yapıldığında ana sayfada ve
+    hatırlatıcı listesinde gösterilir.
+-   Tarayıcı veya masaüstü bildirimi gönderilmez; tarayıcı bildirimi izni
+    istenmez.
+-   Hatırlatıcıların zamanını, tekrarını ve durumunu uygulama içindeki
+    liste ve geçmiş ekranları gösterir.
+-   Web Push, e-posta ve site kapalıyken bildirim gönderimi ilk sürümün
+    kapsamı dışındadır. Bunlar ancak yeni bir ürün kararıyla eklenebilir.
 
 ## 10. Tasarım sistemi
 
@@ -750,18 +711,13 @@ fonksiyonlarında topla ve transaction kullanılması gereken yerlerde
   GET               `/settings/`                      Kullanıcı         Giriş yapmış
                                                       ayarları          
 
-  POST              `/api/push/subscribe/`            Push aboneliği    Giriş yapmış
-                                                      kaydet            
-
-  POST              `/internal/dispatch-reminders/`   Zamanlanmış       Cron secret
-                                                      bildirim          
-                                                      işleyicisi        
+  POST              `/internal/dispatch-reminders/`   Devre dışı        410 Gone
+                                                      eski endpoint
   ---------------------------------------------------------------------------------------
 
 İşlem yapan endpoint'lerde GET kullanma. CSRF korumasını devre dışı
-bırakma. Cron endpoint'i için standart kullanıcı oturumu yerine ayrıca
-güvenli secret doğrulaması kullanılabilir; secret karşılaştırması
-güvenli yapılmalı ve endpoint dışarıya açık bırakılmamalıdır.
+bırakma. Eski dispatch endpoint'i yalnızca 410 döndürür ve bildirim
+gönderimi yapmaz.
 
 ## 15. Form ve kullanıcı deneyimi kuralları
 
@@ -790,8 +746,8 @@ güvenli yapılmalı ve endpoint dışarıya açık bırakılmamalıdır.
 -   Üretimde HTTPS zorunlu olmalı.
 -   `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, `SECURE_PROXY_SSL_HEADER`
     ve cookie ayarları deploy ortamına göre doğru yapılandırılmalı.
--   `SECRET_KEY`, `DATABASE_URL`, `CRON_SECRET`, `VAPID_PRIVATE_KEY`
-    gibi değerler `.env` dışında repoya eklenmemeli.
+-   `SECRET_KEY`, `DATABASE_URL` gibi değerler `.env` dışında repoya
+    eklenmemeli.
 -   `.env` dosyası `.gitignore` içinde olmalı; `.env.example` yalnızca
     değişken adlarını ve örnek/boş değerleri içermeli.
 -   Hata loglarında parola, session cookie, push auth anahtarı veya
@@ -815,12 +771,6 @@ TIME_ZONE=Europe/Istanbul
 
 # Production / deployment
 CSRF_TRUSTED_ORIGINS=
-CRON_SECRET=
-
-# Web Push is optional until configured
-VAPID_PUBLIC_KEY=
-VAPID_PRIVATE_KEY=
-VAPID_CLAIMS_EMAIL=
 ```
 
 -   Gerçek Supabase bağlantı adresini veya parolayı örnek dosyaya koyma.
@@ -847,12 +797,10 @@ VAPID_CLAIMS_EMAIL=
     sağlanmalıdır.
 -   Preview ve Production ortamlarının environment variable'ları ayrı
     yönetilmelidir.
--   Cron kullanılıyorsa deploy sonrası gerçekten tetiklendiği ve secret
-    doğrulamasının çalıştığı test edilmelidir.
 -   Deploy tamamlandıktan sonra kayıt, giriş, hatırlatıcı CRUD, zaman
-    dilimi, bildirim ve statik dosya akışları production üzerinde
+    dilimi, uygulama içi hatırlatıcı görünümü ve statik dosya akışları production üzerinde
     kontrol edilmelidir.
--   Vercel'in güncel Django/Python runtime ve Cron kısıtlarını resmi
+-   Vercel'in güncel Django/Python runtime özelliklerini resmi
     dokümantasyondan doğrula; eski örnek yapılandırmaları körü körüne
     kopyalama.
 
@@ -904,13 +852,11 @@ En az aşağıdaki senaryolar otomatik testlerle doğrulanmalıdır.
 -   Form hata mesajları görünür ve anlaşılırdır.
 -   Klavye ile temel işlemler yapılabilir.
 
-### 19.5 Bildirim testleri
+### 19.5 Hatırlatıcı görünürlüğü testleri
 
--   İzin verilmemişse tarayıcı bildirimi zorla gösterilmez.
--   İzin verilmiş ve abonelik geçerliyse test bildirimi gönderilebilir.
--   Zamanlayıcı aynı bildirimi iki kez göndermemelidir.
--   Geçersiz/iptal edilmiş push aboneliği kontrollü ele alınmalıdır.
--   Cron endpoint'i yanlış secret ile çağrıldığında reddedilmelidir.
+-   Giriş yapan kullanıcı ana sayfada yaklaşan hatırlatıcılarını görür.
+-   Tarayıcı izni istenmez ve Web Push endpoint'leri kullanılamaz.
+-   Zamanlanmış gönderim endpoint'i bildirim göndermez.
 
 ## 20. Geliştirme aşamaları
 
@@ -970,18 +916,16 @@ yönetebilir ve limit aşılamaz.
 **Tamamlanma ölçütü:** Uygulama masaüstü ve mobilde tutarlı,
 kullanılabilir ve erişilebilir görünür.
 
-### Aşama 6 --- Bildirim altyapısı
+### Aşama 6 --- Uygulama içi hatırlatıcı gösterimi
 
--   Bildirim servis arayüzünü oluştur.
--   Web Push ve Service Worker desteğini ekle.
--   Zamanlanmış gönderim endpoint'ini ve idempotency kontrolünü
-    geliştir.
--   Cron tetiklemesini yapılandır ve gerçek ortamda doğrula.
--   Bildirim izin akışını kullanıcıya açıkça anlat.
+-   Yaklaşan ve gecikmiş hatırlatıcıları giriş yapan kullanıcıya ana
+    sayfasında göster.
+-   Tekrar, tamamlandı, yapılmadı ve ertele durumlarını liste ve geçmişte
+    belirt.
+-   Tarayıcı izni isteme ve uygulama kapalıyken bildirim gönderme.
 
-**Tamamlanma ölçütü:** Bildirim gönderimi kontrollü, tekrarsız ve deploy
-ortamında doğrulanmış olmalıdır. Yapılandırılmamış özellik tamamlanmış
-gibi sunulmamalıdır.
+**Tamamlanma ölçütü:** Hatırlatıcılar yalnızca Webrem içindeki ekranlarda
+görünür; tarayıcı veya masaüstü bildirimi gönderilmez.
 
 ### Aşama 7 --- Test, güvenlik ve deploy
 
@@ -1098,7 +1042,7 @@ Bu belgeyi okuyup projeyi geliştirirken:
 -   [ ] Gerçekleşme geçmişi tutuluyor.
 -   [ ] Açık/koyu tema çalışıyor.
 -   [ ] Mobil ve masaüstü tasarım test edildi.
--   [ ] Bildirim izinleri ve gönderim davranışı doğru yönetiliyor.
+-   [ ] Hatırlatıcılar yalnızca uygulama içinde gösteriliyor.
 -   [ ] Kritik otomatik testler geçiyor.
 -   [ ] Production environment variable'ları ayarlandı.
 -   [ ] Vercel deploy tamamlandı.

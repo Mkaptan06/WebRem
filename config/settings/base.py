@@ -78,6 +78,7 @@ CRON_SECRET = os.environ.get("CRON_SECRET", "")
 VAPID_PUBLIC_KEY = os.environ.get("VAPID_PUBLIC_KEY", "")
 VAPID_PRIVATE_KEY = os.environ.get("VAPID_PRIVATE_KEY", "")
 VAPID_CLAIMS_EMAIL = os.environ.get("VAPID_CLAIMS_EMAIL", "")
+WEB_PUSH_ENABLED = False
 WEB_PUSH_CONFIGURED = all(
     (
         VAPID_PUBLIC_KEY,

@@ -38,14 +38,14 @@ class NotificationProvider(Protocol):
 
 
 class NotificationsNotConfigured(RuntimeError):
-    """Web Push için gerekli VAPID ayarları eksik."""
+    """Web Push kapalı veya yapılandırılmamış."""
 
 
 class WebPushProvider:
     """VAPID ile tarayıcı push servisine şifreli bildirim gönderir."""
 
     def send(self, subscription: PushSubscription, payload: dict) -> None:
-        if not settings.WEB_PUSH_CONFIGURED:
+        if not settings.WEB_PUSH_ENABLED or not settings.WEB_PUSH_CONFIGURED:
             raise NotificationsNotConfigured
 
         from pywebpush import webpush

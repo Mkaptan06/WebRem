@@ -1,4 +1,25 @@
 (() => {
+  const unregisterLegacyPushWorker = async () => {
+    if (!("serviceWorker" in navigator)) return;
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      for (const registration of registrations) {
+        const workers = [registration.active, registration.waiting, registration.installing]
+          .filter(Boolean);
+        if (!workers.some((worker) => new URL(worker.scriptURL).pathname === "/service-worker.js")) {
+          continue;
+        }
+        try {
+          const subscription = await registration.pushManager?.getSubscription();
+          if (subscription) await subscription.unsubscribe();
+        } catch (_) {}
+        await registration.unregister();
+      }
+    } catch (_) {}
+  };
+
+  unregisterLegacyPushWorker();
+
   const root = document.documentElement;
   const toggle = document.querySelector("[data-theme-toggle]");
   const themeIcon = document.querySelector("[data-theme-icon]");

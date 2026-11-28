@@ -1,6 +1,5 @@
-"""Web Push kaydı ve zamanlanmış gönderim kontrolleri."""
+"""Site içi bildirim davranışı ve devre dışı Web Push kontrolleri."""
 import hashlib
-import json
 from io import StringIO
 from datetime import timedelta
 from types import SimpleNamespace
@@ -21,7 +20,11 @@ from apps.reminders.models import (
     Reminder,
     ReminderOccurrence,
 )
-from apps.reminders.notifications import dispatch_due_notifications
+from apps.reminders.notifications import (
+    NotificationsNotConfigured,
+    WebPushProvider,
+    dispatch_due_notifications,
+)
 from apps.reminders.services import record_occurrence_action, update_reminder
 
 
@@ -43,130 +46,34 @@ class PushSubscriptionTests(TestCase):
         )
         self.client.force_login(self.user)
 
-    @override_settings(WEB_PUSH_CONFIGURED=True)
-    def test_subscribe_stores_owner_scoped_browser_subscription(self):
-        endpoint = "https://updates.push.services.mozilla.com/push/v1/example"
-        payload = {
-            "endpoint": endpoint,
-            "keys": {"p256dh": "public-key-value", "auth": "auth-key-value"},
-        }
-
-        response = self.client.post(
-            reverse("push_subscribe"),
-            data=json.dumps(payload),
-            content_type="application/json",
-        )
-
-        self.assertEqual(response.status_code, 200)
-        subscription = PushSubscription.objects.get()
-        self.assertEqual(subscription.user, self.user)
-        self.assertEqual(
-            subscription.endpoint_hash,
-            hashlib.sha256(endpoint.encode()).hexdigest(),
-        )
-        self.assertTrue(subscription.is_active)
-
-    @override_settings(WEB_PUSH_CONFIGURED=True)
-    def test_subscribe_rejects_non_https_and_malformed_payloads(self):
-        response = self.client.post(
-            reverse("push_subscribe"),
-            data=json.dumps(
-                {
-                    "endpoint": "http://push.example.test/subscription",
-                    "keys": {"p256dh": "public-key-value", "auth": "auth-key-value"},
-                }
-            ),
-            content_type="application/json",
-        )
-
-        self.assertEqual(response.status_code, 400)
-        self.assertFalse(PushSubscription.objects.exists())
-
-    def test_unsubscribe_only_deactivates_the_signed_in_users_endpoint(self):
-        own_endpoint = "https://updates.push.services.mozilla.com/push/v1/own"
-        other_endpoint = "https://updates.push.services.mozilla.com/push/v1/other"
-        own = PushSubscription.objects.create(
-            user=self.user,
-            endpoint=own_endpoint,
-            endpoint_hash=hashlib.sha256(own_endpoint.encode()).hexdigest(),
-            keys={"p256dh": "public-key-value", "auth": "auth-key-value"},
-        )
-        other_user = User.objects.create_user(
-            username="other", password="StrongPass!923"
-        )
-        other = PushSubscription.objects.create(
-            user=other_user,
-            endpoint=other_endpoint,
-            endpoint_hash=hashlib.sha256(other_endpoint.encode()).hexdigest(),
-            keys={"p256dh": "public-key-value", "auth": "auth-key-value"},
-        )
-
-        response = self.client.post(
-            reverse("push_unsubscribe"),
-            data=json.dumps({"endpoint": own_endpoint}),
-            content_type="application/json",
-        )
-
-        own.refresh_from_db()
-        other.refresh_from_db()
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(own.is_active)
-        self.assertTrue(other.is_active)
-
-    def test_anonymous_subscription_request_requires_login(self):
-        self.client.logout()
-
-        response = self.client.post(
-            reverse("push_subscribe"),
-            data="{}",
-            content_type="application/json",
-        )
-
-        self.assertEqual(response.status_code, 302)
-
-    def test_notification_settings_screen_explains_unconfigured_state(self):
+    def test_settings_screen_explains_site_only_reminders(self):
         response = self.client.get(reverse("settings"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Push bildirimleri henüz sunucuda yapılandırılmamış")
+        self.assertContains(response, "Hatırlatıcıların Webrem'e giriş yaptığında")
+        self.assertContains(response, "Tarayıcı veya masaüstü bildirimi gönderilmez")
 
-    def test_service_worker_is_available_for_root_scope(self):
+    def test_browser_push_api_routes_are_not_exposed(self):
+        for path in (
+            "/api/push/subscribe/",
+            "/api/push/unsubscribe/",
+            "/api/push/test/",
+        ):
+            with self.subTest(path=path):
+                self.assertEqual(self.client.post(path).status_code, 404)
+
+    def test_legacy_service_worker_no_longer_displays_notifications(self):
         response = self.client.get(reverse("service_worker"))
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Service-Worker-Allowed"], "/")
-        self.assertContains(response, "showNotification")
+        self.assertNotContains(response, "showNotification")
 
     @override_settings(
         CRON_SECRET="dispatch-secret-0123456789abcdef-0123456789abcdef",
         WEB_PUSH_CONFIGURED=True,
     )
-    def test_dispatch_endpoint_rejects_wrong_secret(self):
-        response = self.client.post(
-            reverse("dispatch_reminders"),
-            data="{}",
-            content_type="application/json",
-            HTTP_AUTHORIZATION="Bearer wrong-secret",
-        )
-
-        self.assertEqual(response.status_code, 401)
-
-    @override_settings(CRON_SECRET="", WEB_PUSH_CONFIGURED=True)
-    def test_dispatch_endpoint_fails_closed_without_secret(self):
-        response = self.client.post(
-            reverse("dispatch_reminders"),
-            data="{}",
-            content_type="application/json",
-            HTTP_AUTHORIZATION="Bearer anything",
-        )
-
-        self.assertEqual(response.status_code, 503)
-
-    @override_settings(
-        CRON_SECRET="dispatch-secret-0123456789abcdef-0123456789abcdef",
-        WEB_PUSH_CONFIGURED=True,
-    )
-    def test_dispatch_endpoint_accepts_valid_secret(self):
+    def test_dispatch_endpoint_is_disabled_even_with_valid_secrets(self):
         response = self.client.post(
             reverse("dispatch_reminders"),
             data="{}",
@@ -176,11 +83,20 @@ class PushSubscriptionTests(TestCase):
             ),
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(
-            response.json(),
-            {"queued": 0, "sent": 0, "retried": 0, "failed": 0},
+        self.assertEqual(response.status_code, 410)
+
+    @override_settings(WEB_PUSH_CONFIGURED=True)
+    def test_web_push_provider_remains_disabled_when_vapid_is_configured(self):
+        endpoint = "https://updates.push.services.mozilla.com/push/v1/disabled"
+        subscription = PushSubscription.objects.create(
+            user=self.user,
+            endpoint=endpoint,
+            endpoint_hash=hashlib.sha256(endpoint.encode()).hexdigest(),
+            keys={"p256dh": "public-key-value", "auth": "auth-key-value"},
         )
+
+        with self.assertRaises(NotificationsNotConfigured):
+            WebPushProvider().send(subscription, {"title": "Test"})
 
 
 class NotificationDispatchTests(TestCase):

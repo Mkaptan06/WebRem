@@ -1,33 +1,14 @@
 {% extends "base.html" %}
-{% load static %}
 
-{% block title %}Bildirim ayarları — Webrem{% endblock %}
+{% block title %}Site içi bildirimler — Webrem{% endblock %}
 
 {% block content %}
   <section class="auth-layout">
-    <div class="auth-card notification-settings" data-push-settings
-         data-public-key="{{ vapid_public_key }}"
-         data-subscribe-url="{% url 'push_subscribe' %}"
-         data-unsubscribe-url="{% url 'push_unsubscribe' %}"
-         data-test-url="{% url 'push_test' %}">
-      <p class="eyebrow">Bildirim tercihleri</p>
-      <h1>Hatırlatıcı bildirimleri</h1>
-      <p class="form-intro">Bildirimleri açmak için tarayıcından izin vermen gerekir. İzin vermeden bildirim gösterilmez; hatırlatıcıların uygulama içinde görünmeye devam eder.</p>
-      {% if push_configured %}
-        <p class="notification-status" data-push-status role="status" aria-live="polite">Tarayıcı bildirimi durumu kontrol ediliyor…</p>
-        <div class="notification-actions">
-          <button class="button" type="button" data-push-enable>Bildirimleri aç</button>
-          <button class="button button-secondary" type="button" data-push-test hidden>Test bildirimi gönder</button>
-          <button class="text-action" type="button" data-push-disable hidden>Bu tarayıcıda kapat</button>
-        </div>
-        <p class="field-help">Etkin kayıtlı tarayıcı: {{ active_subscription_count }}. Teslimat, tarayıcı ve işletim sistemi ayarlarına bağlıdır.</p>
-        <form hidden>{% csrf_token %}</form>
-      {% else %}
-        <div class="limit-notice" role="status">
-          Push bildirimleri henüz sunucuda yapılandırılmamış. VAPID anahtarları eklenince izin ayarlarını buradan yapabilirsin.
-        </div>
-      {% endif %}
+    <div class="auth-card notification-settings">
+      <p class="eyebrow">Hatırlatıcıların nerede görünür?</p>
+      <h1>Site içi bildirimler</h1>
+      <p class="form-intro">Hatırlatıcıların Webrem'e giriş yaptığında ana sayfanda görünür. Tarayıcı veya masaüstü bildirimi gönderilmez.</p>
+      <a class="button" href="{% url 'core:dashboard' %}">Ana sayfaya dön</a>
     </div>
   </section>
-  {% if push_configured %}<script src="{% static 'js/notifications.js' %}" defer></script>{% endif %}
 {% endblock %}

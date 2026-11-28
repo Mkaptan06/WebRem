@@ -6,7 +6,7 @@
   <section class="dashboard-intro">
     <p class="eyebrow">Webrem ana sayfan</p>
     <h1>Merhaba, {{ request.user.username }}.</h1>
-    <p>Yaklaşan hatırlatıcıların burada. Şu anda {{ reminder_count }} kayıtlı hatırlatıcın var.</p>
+    <p>Yaklaşan hatırlatıcıların burada görünür. Tarayıcı bildirimi gönderilmez. Şu anda {{ reminder_count }} kayıtlı hatırlatıcın var.</p>
     {% if reminder_count < 10 %}
       <a class="button dashboard-add" href="{% url 'reminders:create' %}">Hatırlatıcı ekle</a>
     {% else %}

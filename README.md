@@ -48,18 +48,17 @@ Uygulama `http://127.0.0.1:8000/` adresinde açılır.
 - `/dashboard/`: giriş yapan kullanıcının yaklaşan hatırlatıcıları
 - `/reminders/`: kullanıcının kendi hatırlatıcılarını listeleme ve filtreleme
 - `/reminders/new/`: yeni hatırlatıcı oluşturma
-- `/settings/`: tarayıcı bildirim izni ve test bildirimi
+- `/settings/`: hatırlatıcıların yalnızca uygulama içinde göründüğünü açıklar
 
 Hatırlatıcı kayıtları kullanıcıya özeldir. Uygulama başlık ve açıklama sınırlarını,
 geçmiş tarih/saat kontrolünü ve kullanıcı başına 10 kayıt sınırını sunucuda uygular.
 
-## Web Push bildirimleri
+## Hatırlatıcı bildirimleri
 
-VAPID anahtarları, cron secret'ı, Supabase Cron kurulumu ve test adımları için
-[bildirim kurulum kılavuzuna](docs/NOTIFICATIONS.md) bakın. Kullanıcıdan push
-izni yalnızca bildirim ayarlarında açıkça istediğinde alınır. Cihaz ve işletim
-sistemi teslimatı etkileyebilir; uygulama içi hatırlatıcılar izin durumundan
-bağımsızdır.
+Hatırlatıcılar kullanıcı Webrem'e giriş yaptığında ana sayfada ve hatırlatıcılar
+listesinde görünür. Tarayıcı izni istenmez; masaüstü veya Web Push bildirimi
+gönderilmez. Daha önce kurulmuş Webrem push abonelikleri ilk sonraki ziyaretinde
+iptal edilir.
 
 ## Testler
 
@@ -105,7 +104,6 @@ listeler; gizli değer içermez.
 Supabase ve Vercel projeleri ücretsiz planlarda tutulmalıdır. Ücretli plan,
 eklentiler veya kaynaklar etkinleştirilmemelidir.
 
-Web Push için gereken `VAPID_*` ve `CRON_SECRET` ayarları ile dakikalık Supabase
-Cron kurulumu [bildirim kılavuzunda](docs/NOTIFICATIONS.md) anlatılmıştır.
-Push ayarları tamamlanana kadar uygulama içi hatırlatıcılar kullanılabilir;
-tarayıcı bildirimi gönderimi yapılandırılmış sayılmaz.
+Web Push etkinleştirilmediğinden `VAPID_*` veya `CRON_SECRET` ayarı gerekmez.
+Önceden Supabase Cron görevi kurulduysa kapatma adımları için
+[bildirim kılavuzuna](docs/NOTIFICATIONS.md) bakın.
