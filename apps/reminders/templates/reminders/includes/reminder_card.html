@@ -1,0 +1,20 @@
+<article class="reminder-card{% if reminder.is_overdue %} reminder-overdue{% endif %}">
+  <div class="reminder-main">
+    <div class="reminder-heading">
+      <h3>{{ reminder.title }}</h3>
+      {% if reminder.is_overdue %}<span class="status-pill status-overdue">Gecikti</span>{% else %}<span class="status-pill">Aktif</span>{% endif %}
+    </div>
+    {% if reminder.description %}<p class="reminder-description">{{ reminder.description|truncatechars:180 }}</p>{% endif %}
+    <p class="reminder-when">
+      <time datetime="{{ reminder.next_run_at|date:'c' }}">{{ reminder.next_run_at|date:"l, j F Y" }} · {{ reminder.next_run_at|time:"H:i" }}</time>
+    </p>
+    <p class="reminder-repeat">{{ reminder.recurrence_summary }}</p>
+  </div>
+  <div class="reminder-actions">
+    <a class="text-action" href="{% url 'reminders:edit' reminder.id %}">Düzenle</a>
+    <form method="post" action="{% url 'reminders:delete' reminder.id %}" onsubmit="return confirm('Bu hatırlatıcıyı silmek istiyor musun?');">
+      {% csrf_token %}
+      <button class="text-action text-danger" type="submit">Sil</button>
+    </form>
+  </div>
+</article>

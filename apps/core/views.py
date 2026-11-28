@@ -2,6 +2,8 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
 
+from apps.reminders.selectors import get_upcoming_reminders, get_user_reminders
+
 
 def home(request):
     if request.user.is_authenticated:
@@ -11,4 +13,11 @@ def home(request):
 
 @login_required
 def dashboard(request):
-    return render(request, "core/dashboard.html")
+    return render(
+        request,
+        "core/dashboard.html",
+        {
+            "reminders": get_upcoming_reminders(request.user),
+            "reminder_count": get_user_reminders(request.user).count(),
+        },
+    )

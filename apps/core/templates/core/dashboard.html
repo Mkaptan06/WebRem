@@ -6,6 +6,31 @@
   <section class="dashboard-intro">
     <p class="eyebrow">Webrem ana sayfan</p>
     <h1>Merhaba, {{ request.user.username }}.</h1>
-    <p>Hesabın hazır. Hatırlatıcılarını bu alandan takip edeceksin.</p>
+    <p>Yaklaşan hatırlatıcıların burada. Şu anda {{ reminder_count }} kayıtlı hatırlatıcın var.</p>
+    {% if reminder_count < 10 %}
+      <a class="button dashboard-add" href="{% url 'reminders:create' %}">Hatırlatıcı ekle</a>
+    {% else %}
+      <p class="limit-notice">En fazla 10 hatırlatıcı ekleyebilirsin. Yeni bir tane eklemek için mevcut hatırlatıcılarından birini sil.</p>
+    {% endif %}
+  </section>
+  <section class="reminders-section" aria-labelledby="upcoming-heading">
+    <div class="section-heading">
+      <div>
+        <p class="eyebrow">Takip listesi</p>
+        <h2 id="upcoming-heading">Yaklaşan hatırlatıcılar</h2>
+      </div>
+      <a class="secondary-link" href="{% url 'reminders:list' %}">Tümünü gör</a>
+    </div>
+    {% if reminders %}
+      <div class="reminder-list">
+        {% for reminder in reminders %}{% include "reminders/includes/reminder_card.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>Henüz hatırlatıcın yok.</h3>
+        <p>Unutmak istemediğin ilk şeyi ekle.</p>
+        {% if reminder_count < 10 %}<a class="button button-small" href="{% url 'reminders:create' %}">İlk hatırlatıcını ekle</a>{% endif %}
+      </div>
+    {% endif %}
   </section>
 {% endblock %}

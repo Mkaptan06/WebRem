@@ -2,7 +2,7 @@
 
 ## Project Structure & Module Organization
 
-Webrem is a Django application using server-rendered templates and Supabase PostgreSQL. `config/` contains shared, development, and production settings plus ASGI/WSGI entry points. Feature apps live under `apps/`; `apps/core/` currently holds the public landing page. Project-wide templates belong in `templates/`, static assets in `static/`, and automated tests should live beside their app in `apps/<app>/tests/` or in the top-level `tests/` directory for cross-app flows. `docs/PROJECT.md` is the product and architecture specification; follow its staged implementation plan.
+Webrem is a Django application using server-rendered templates and Supabase PostgreSQL. `config/` contains shared, development, production, and test settings plus ASGI/WSGI entry points. Feature apps live under `apps/`: `core/` owns the landing page and dashboard, `accounts/` handles authentication, and `reminders/` owns reminder data and flows. Project-wide templates belong in `templates/`, static assets in `static/`, and tests beside their app in `apps/<app>/tests/`. `docs/PROJECT.md` is the product and architecture specification; follow its staged implementation plan.
 
 ## Build, Test, and Development Commands
 
@@ -37,8 +37,10 @@ Use Django `TestCase` unless the project later adopts pytest-django. Name test m
 
 ## Commits and Pull Requests
 
-There is no commit history yet, so repository-specific conventions are not established. Use short imperative commit subjects (for example, `Add reminder form validation`). Pull requests should summarize behavior changes, note migrations and environment variables, list verification commands and results, link related issues when available, and include screenshots for interface changes.
+Use short imperative commit subjects, consistent with the existing history (for example, `Add account registration and login flows`). Pull requests should summarize behavior changes, note migrations and environment variables, list verification commands and results, link related issues when available, and include screenshots for interface changes.
 
 ## Security & Configuration
 
 Never commit `.env`, credentials, database URLs, or push keys. Keep `.env.example` limited to variable names and safe placeholders. Enforce owner-scoped queries and server-side validation; do not disable CSRF or expose secrets in logs.
+
+Keep Supabase and Vercel on their free plans. Do not upgrade plans, enable paid add-ons, or create paid resources. If a requirement cannot be met within the free tiers, stop before incurring cost and explain the limitation.

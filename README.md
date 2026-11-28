@@ -42,6 +42,16 @@ Bu nedenle proje Python 3.14'e sabitlenmiştir. [Django 6.1.3 Python 3.14 ve
 
 Uygulama `http://127.0.0.1:8000/` adresinde açılır.
 
+## Uygulama akışları
+
+- `/accounts/register/` ve `/accounts/login/`: kullanıcı hesabı işlemleri
+- `/dashboard/`: giriş yapan kullanıcının yaklaşan hatırlatıcıları
+- `/reminders/`: kullanıcının kendi hatırlatıcılarını listeleme ve filtreleme
+- `/reminders/new/`: yeni hatırlatıcı oluşturma
+
+Hatırlatıcı kayıtları kullanıcıya özeldir. Uygulama başlık ve açıklama sınırlarını,
+geçmiş tarih/saat kontrolünü ve kullanıcı başına 10 kayıt sınırını sunucuda uygular.
+
 ## Testler
 
 Testler Supabase'e bağlanmadan geçici SQLite veritabanında çalışır. PowerShell'de:
@@ -64,3 +74,6 @@ listeler; gizli değer içermez.
 Vercel dağıtım ayarları, proje özellikleri ve runtime sınırları doğrulanarak
 son dağıtım aşamasında tamamlanacaktır. Migration'lar her function açılışında
 çalıştırılmaz; kontrollü release adımı olarak uygulanır.
+
+Supabase ve Vercel projeleri ücretsiz planlarda tutulmalıdır. Ücretli plan,
+eklentiler veya kaynaklar etkinleştirilmemelidir.

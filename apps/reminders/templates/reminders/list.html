@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Hatırlatıcılar — Webrem{% endblock %}
+
+{% block content %}
+  <section class="reminders-page">
+    <div class="section-heading page-title-row">
+      <div>
+        <p class="eyebrow">Kayıtların</p>
+        <h1>Hatırlatıcılar</h1>
+        <p class="page-subtitle">{{ total_count }} / 10 hatırlatıcı</p>
+      </div>
+      {% if can_create %}<a class="button" href="{% url 'reminders:create' %}">Yeni hatırlatıcı</a>{% endif %}
+    </div>
+
+    {% if not can_create %}<p class="limit-notice" role="status">{{ limit_message }}</p>{% endif %}
+
+    <nav class="filter-links" aria-label="Hatırlatıcı durumu filtresi">
+      <a href="{% url 'reminders:list' %}"{% if selected_status == "all" %} aria-current="page"{% endif %}>Tümü</a>
+      <a href="?status=active"{% if selected_status == "active" %} aria-current="page"{% endif %}>Aktif</a>
+      <a href="?status=completed"{% if selected_status == "completed" %} aria-current="page"{% endif %}>Tamamlanan</a>
+      <a href="?status=paused"{% if selected_status == "paused" %} aria-current="page"{% endif %}>Pasif</a>
+    </nav>
+
+    {% if reminders %}
+      <div class="reminder-list">
+        {% for reminder in reminders %}{% include "reminders/includes/reminder_card.html" %}{% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        {% if selected_status == "all" %}
+          <h2>Henüz hatırlatıcın yok.</h2>
+          <p>Unutmak istemediğin ilk şeyi ekle.</p>
+          {% if can_create %}<a class="button button-small" href="{% url 'reminders:create' %}">Hatırlatıcı ekle</a>{% endif %}
+        {% else %}
+          <h2>Bu filtrede hatırlatıcı yok.</h2>
+          <p>Diğer durumları kontrol edebilir veya tüm kayıtlarına dönebilirsin.</p>
+          <a class="secondary-link" href="{% url 'reminders:list' %}">Tüm hatırlatıcılar</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

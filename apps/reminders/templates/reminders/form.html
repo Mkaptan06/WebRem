@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{% if is_edit %}Düzenle{% else %}Yeni hatırlatıcı{% endif %} — Webrem{% endblock %}
+
+{% block content %}
+  <section class="auth-layout reminder-form-layout">
+    <div class="auth-card reminder-form-card">
+      <p class="eyebrow">Hatırlatıcıların</p>
+      <h1>{% if is_edit %}Hatırlatıcıyı düzenle{% else %}Yeni hatırlatıcı{% endif %}</h1>
+      <p class="form-intro">Ne zaman hatırlamak istediğini seç. Daha sonra düzenleyebilirsin.</p>
+      <form method="post" class="auth-form reminder-form" data-now-date="{{ form.today_date }}" data-now-time="{{ form.now_time }}" data-original-date="{{ form.original_date }}" data-original-time="{{ form.original_time }}">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+          {% if field.name == "recurrence_days" %}
+            <fieldset class="form-field weekday-field" data-weekly-days{% if form.recurrence_type.value != "weekly" %} hidden{% endif %}>
+              <legend>{{ field.label }}</legend>
+              <div class="weekday-options">
+                {% for choice in field %}<label class="checkbox-label">{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}
+              </div>
+              {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+            </fieldset>
+          {% else %}
+            <div class="form-field">
+              {{ field.label_tag }}
+              {{ field }}
+              {% if field.name == "date" %}<p class="field-help">Geçmiş tarih ve saat seçilemez.</p>{% endif %}
+              {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+              {% if field.name == "title" %}<p class="character-count"><span data-counter-output="title">0</span> / 80</p>{% endif %}
+              {% if field.name == "description" %}<p class="character-count"><span data-counter-output="description">0</span> / 800</p>{% endif %}
+              {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+          {% endif %}
+        {% endfor %}
+        <p class="field-error schedule-error" data-schedule-error role="alert" hidden>Geçmiş bir tarih ve saat seçemezsin.</p>
+        <div class="form-actions">
+          <button class="button" type="submit">{% if is_edit %}Değişiklikleri kaydet{% else %}Hatırlatıcıyı ekle{% endif %}</button>
+          <a class="cancel-link" href="{% url 'reminders:list' %}">İptal</a>
+        </div>
+      </form>
+    </div>
+  </section>
+  <script src="{% static 'js/reminder-form.js' %}" defer></script>
+{% endblock %}
