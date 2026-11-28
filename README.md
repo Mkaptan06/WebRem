@@ -78,11 +78,34 @@ Remove-Item Env:DJANGO_SETTINGS_MODULE
 HTTPS ve ortam değişkenleri zorunludur. `.env.example` gerekli değişken adlarını
 listeler; gizli değer içermez.
 
-## Dağıtım
+## Vercel ve Supabase'e dağıtım
 
-Vercel dağıtım ayarları, proje özellikleri ve runtime sınırları doğrulanarak
-son dağıtım aşamasında tamamlanacaktır. Migration'lar her function açılışında
-çalıştırılmaz; kontrollü release adımı olarak uygulanır.
+1. Supabase projesini Frankfurt bölgesinde oluşturun ve **Connect → ORMs / Django**
+   bölümünden PostgreSQL bağlantı adresini alın. Sunucusuz kullanım için transaction
+   pooler URL'sini kullanın.
+2. GitHub deposunu Vercel'e bağlayın. Framework olarak Django algılanmalı ve Python
+   sürümü `.python-version` dosyasından 3.14 seçilmelidir.
+3. Vercel **Settings → Environment Variables** altında en az şu değerleri
+   **Production** için tanımlayın: `DJANGO_SETTINGS_MODULE=config.settings.production`,
+   güçlü bir `SECRET_KEY`, Supabase `DATABASE_URL`, `ALLOWED_HOSTS` ve
+   `CSRF_TRUSTED_ORIGINS`. Host listelerine şema eklemeyin; origin listelerinde
+   `https://` kullanın. Örnek: `ALLOWED_HOSTS=web-rem.vercel.app` ve
+   `CSRF_TRUSTED_ORIGINS=https://web-rem.vercel.app`.
+4. Vercel her deployment için `VERCEL_URL`, branch için `VERCEL_BRANCH_URL` ve
+   production adresi için `VERCEL_PROJECT_PRODUCTION_URL` sistem değişkenlerini
+   sağlar. Django bunları host/origin izinlerine otomatik ekler; geçici deployment
+   adreslerini elle yazmayın.
+5. İlk deploy öncesi veya yeni migration yayımlandığında, güvenilir bir yerel
+   ortamda production `DATABASE_URL` ile `python manage.py migrate` çalıştırın.
+   Migration'lar Vercel function başlangıcında otomatik çalıştırılmaz.
+6. Deploy **Ready** olduktan sonra ana sayfayı, kayıt/giriş sayfalarını ve Vercel
+   runtime loglarını kontrol edin. `python manage.py check --deploy
+   --settings=config.settings.production` production ayarlarını inceler.
 
 Supabase ve Vercel projeleri ücretsiz planlarda tutulmalıdır. Ücretli plan,
 eklentiler veya kaynaklar etkinleştirilmemelidir.
+
+Web Push için gereken `VAPID_*` ve `CRON_SECRET` ayarları ile dakikalık Supabase
+Cron kurulumu [bildirim kılavuzunda](docs/NOTIFICATIONS.md) anlatılmıştır.
+Push ayarları tamamlanana kadar uygulama içi hatırlatıcılar kullanılabilir;
+tarayıcı bildirimi gönderimi yapılandırılmış sayılmaz.
