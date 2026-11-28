@@ -20,6 +20,18 @@ ALLOWED_HOSTS = [
     for host in os.environ.get("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
     if host.strip()
 ]
+# Vercel assigns a different hostname to each deployment. Trust its system
+# host variables so deployment-specific preview URLs do not fail with 400.
+VERCEL_HOSTS = [
+    os.environ[name].strip()
+    for name in (
+        "VERCEL_URL",
+        "VERCEL_BRANCH_URL",
+        "VERCEL_PROJECT_PRODUCTION_URL",
+    )
+    if os.environ.get(name, "").strip()
+]
+ALLOWED_HOSTS.extend(host for host in VERCEL_HOSTS if host not in ALLOWED_HOSTS)
 
 INSTALLED_APPS = [
     "django.contrib.admin",

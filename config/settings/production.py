@@ -24,3 +24,8 @@ CSRF_TRUSTED_ORIGINS = [
     for origin in os.environ.get("CSRF_TRUSTED_ORIGINS", "").split(",")
     if origin.strip()
 ]
+CSRF_TRUSTED_ORIGINS.extend(
+    f"https://{host}"
+    for host in VERCEL_HOSTS
+    if f"https://{host}" not in CSRF_TRUSTED_ORIGINS
+)
