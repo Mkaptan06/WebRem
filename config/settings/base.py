@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "apps.core.apps.CoreConfig",
+    "apps.accounts.apps.AccountsConfig",
 ]
 
 MIDDLEWARE = [
@@ -60,32 +61,36 @@ WSGI_APPLICATION = "config.wsgi.application"
 ASGI_APPLICATION = "config.asgi.application"
 
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
-if not DATABASE_URL:
+SETTINGS_MODULE = os.environ.get("DJANGO_SETTINGS_MODULE", "")
+if not DATABASE_URL and SETTINGS_MODULE != "config.settings.test":
     raise ImproperlyConfigured(
         "DATABASE_URL tanımlanmalıdır. Supabase bağlantı adresini .env dosyasına ekleyin."
     )
 
-database_url = urlparse(DATABASE_URL)
-if database_url.scheme not in {"postgres", "postgresql"}:
-    raise ImproperlyConfigured("DATABASE_URL PostgreSQL adresi olmalıdır.")
+if DATABASE_URL:
+    database_url = urlparse(DATABASE_URL)
+    if database_url.scheme not in {"postgres", "postgresql"}:
+        raise ImproperlyConfigured("DATABASE_URL PostgreSQL adresi olmalıdır.")
 
-query_options = dict(parse_qsl(database_url.query))
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": database_url.path.lstrip("/"),
-        "USER": unquote(database_url.username or ""),
-        "PASSWORD": unquote(database_url.password or ""),
-        "HOST": database_url.hostname or "",
-        "PORT": str(database_url.port or 5432),
-        "OPTIONS": {
-            "sslmode": query_options.get("sslmode", "require"),
-            # Supabase transaction pooler'ında prepared statement kullanma.
-            "prepare_threshold": 0,
-        },
-        "CONN_MAX_AGE": 0,
+    query_options = dict(parse_qsl(database_url.query))
+    DATABASES = {
+        "default": {
+            "ENGINE": "django.db.backends.postgresql",
+            "NAME": database_url.path.lstrip("/"),
+            "USER": unquote(database_url.username or ""),
+            "PASSWORD": unquote(database_url.password or ""),
+            "HOST": database_url.hostname or "",
+            "PORT": str(database_url.port or 5432),
+            "OPTIONS": {
+                "sslmode": query_options.get("sslmode", "require"),
+                # Supabase transaction pooler'ında prepared statement kullanma.
+                "prepare_threshold": 0,
+            },
+            "CONN_MAX_AGE": 0,
+        }
     }
-}
+else:
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -99,20 +104,18 @@ TIME_ZONE = os.environ.get("TIME_ZONE", "Europe/Istanbul")
 USE_I18N = True
 USE_TZ = True
 
-STATIC_URL = "static/"
+STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
-    "staticfiles": {
-        "BACKEND": "django.contrib.staticfiles.storage.ManifestStaticFilesStorage"
-    },
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "accounts:login"
-LOGIN_REDIRECT_URL = "dashboard"
-LOGOUT_REDIRECT_URL = "home"
+LOGIN_REDIRECT_URL = "core:dashboard"
+LOGOUT_REDIRECT_URL = "core:home"
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"

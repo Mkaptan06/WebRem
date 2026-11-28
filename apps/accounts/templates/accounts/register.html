@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Kayıt ol — Webrem{% endblock %}
+
+{% block content %}
+  <section class="auth-layout">
+    <div class="auth-card">
+      <p class="eyebrow">Kendine küçük bir iyilik yap</p>
+      <h1>Hesap oluştur</h1>
+      <p class="form-intro">Unutmak istemediklerini takip etmeye başla.</p>
+      <form method="post" class="auth-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+          <div class="form-field">
+            {{ field.label_tag }}
+            {{ field }}
+            {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+            {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+        <button class="button button-full" type="submit">Kayıt ol</button>
+      </form>
+      <p class="auth-switch">Zaten hesabın var mı? <a href="{% url 'accounts:login' %}">Giriş yap</a></p>
+    </div>
+  </section>
+{% endblock %}

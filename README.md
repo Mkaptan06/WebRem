@@ -42,6 +42,16 @@ Bu nedenle proje Python 3.14'e sabitlenmiştir. [Django 6.1.3 Python 3.14 ve
 
 Uygulama `http://127.0.0.1:8000/` adresinde açılır.
 
+## Testler
+
+Testler Supabase'e bağlanmadan geçici SQLite veritabanında çalışır. PowerShell'de:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.test"
+python manage.py test
+Remove-Item Env:DJANGO_SETTINGS_MODULE
+```
+
 ## Ortam ayarları
 
 `DJANGO_SETTINGS_MODULE` yerel geliştirmede `config.settings.development`,

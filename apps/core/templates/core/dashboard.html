@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Ana sayfa — Webrem{% endblock %}
+
+{% block content %}
+  <section class="dashboard-intro">
+    <p class="eyebrow">Webrem ana sayfan</p>
+    <h1>Merhaba, {{ request.user.username }}.</h1>
+    <p>Hesabın hazır. Hatırlatıcılarını bu alandan takip edeceksin.</p>
+  </section>
+{% endblock %}

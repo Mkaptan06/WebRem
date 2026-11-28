@@ -17,7 +17,15 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Run the automated Django suite with `python manage.py test`; run `python manage.py check --deploy` to review production settings. Database commands require a valid Supabase PostgreSQL URL in `.env`.
+Run tests without touching Supabase using the test settings:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "config.settings.test"
+python manage.py test
+Remove-Item Env:DJANGO_SETTINGS_MODULE
+```
+
+Run `python manage.py check --deploy` to review production settings. Database commands require a valid Supabase PostgreSQL URL in `.env`.
 
 ## Coding Style & Naming Conventions
 

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Biraz bekle — Webrem{% endblock %}
+
+{% block content %}
+  <section class="auth-layout">
+    <div class="auth-card" role="alert">
+      <p class="eyebrow">Kısa bir ara</p>
+      <h1>Biraz bekle</h1>
+      <p>Çok sayıda deneme yapıldı. Güvenliğin için {{ retry_minutes }} dakika sonra tekrar dene.</p>
+    </div>
+  </section>
+{% endblock %}

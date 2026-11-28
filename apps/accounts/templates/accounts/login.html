@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Giriş yap — Webrem{% endblock %}
+
+{% block content %}
+  <section class="auth-layout">
+    <div class="auth-card">
+      <p class="eyebrow">Tekrar hoş geldin</p>
+      <h1>Giriş yap</h1>
+      <p class="form-intro">Hatırlatıcılarına ulaşmak için hesabına giriş yap.</p>
+      <form method="post" class="auth-form">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="form-errors" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {% for field in form %}
+          <div class="form-field">
+            {{ field.label_tag }}
+            {{ field }}
+            {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+        <button class="button button-full" type="submit">Giriş yap</button>
+      </form>
+      <p class="auth-switch">Henüz hesabın yok mu? <a href="{% url 'accounts:register' %}">Kayıt ol</a></p>
+    </div>
+  </section>
+{% endblock %}

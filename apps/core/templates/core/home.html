@@ -1,14 +1,20 @@
-<!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Webrem</title>
-  </head>
-  <body>
-    <main>
-      <h1>Webrem</h1>
-      <p>Unutmak istemediklerin, doğru zamanda yanında.</p>
-    </main>
-  </body>
-</html>
+{% extends "base.html" %}
+
+{% block title %}Webrem — Hatırlatıcıların yanında{% endblock %}
+
+{% block content %}
+  <section class="hero">
+    <p class="eyebrow">Günlük hayatın için sade bir hatırlatıcı</p>
+    <h1>Unutmak istemediklerin,<br>doğru zamanda yanında.</h1>
+    <p class="hero-copy">İlaçlarını, küçük işleri ve önemli günleri kolayca kaydet. Takibini tek bir yerde tut.</p>
+    <div class="hero-actions">
+      <a class="button" href="{% url 'accounts:register' %}">Ücretsiz kayıt ol</a>
+      <a class="secondary-link" href="{% url 'accounts:login' %}">Zaten hesabın var mı? Giriş yap</a>
+    </div>
+    <ol class="steps">
+      <li><span>01</span><div><strong>Hatırlatıcını ekle</strong><p>Ne zaman ve ne sıklıkla hatırlamak istediğini seç.</p></div></li>
+      <li><span>02</span><div><strong>Doğru zamanda gör</strong><p>Yaklaşan işlerini ana sayfanda takip et.</p></div></li>
+      <li><span>03</span><div><strong>İlerlemeni işaretle</strong><p>Yaptıklarını tamamla, gerekirse ertele.</p></div></li>
+    </ol>
+  </section>
+{% endblock %}
