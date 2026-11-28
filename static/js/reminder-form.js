@@ -15,6 +15,7 @@ function updateWeeklyDaysVisibility() {
 }
 
 recurrenceSelect?.addEventListener("change", updateWeeklyDaysVisibility);
+recurrenceSelect?.addEventListener("change", updateTimeMinimum);
 updateWeeklyDaysVisibility();
 
 function updateTimeMinimum() {
@@ -24,6 +25,10 @@ function updateTimeMinimum() {
   const originalTime = reminderForm.dataset.originalTime;
 
   if (dateField.value === nowDate) {
+    if (recurrenceSelect?.value !== "once") {
+      timeField.removeAttribute("min");
+      return;
+    }
     timeField.min = originalDate === nowDate && originalTime
       ? (originalTime < reminderForm.dataset.nowTime ? originalTime : reminderForm.dataset.nowTime)
       : reminderForm.dataset.nowTime;
@@ -40,10 +45,12 @@ function isUnchangedSchedule() {
 function validateSchedule(event) {
   if (!dateField || !timeField || !reminderForm) return;
   const nowDate = reminderForm.dataset.nowDate;
-  const isPast = dateField.value < nowDate
-    || (dateField.value === nowDate && timeField.value <= reminderForm.dataset.nowTime);
+  const isPastDate = dateField.value < nowDate;
+  const isPastOneTime = recurrenceSelect?.value === "once"
+    && dateField.value === nowDate
+    && timeField.value <= reminderForm.dataset.nowTime;
 
-  if (isPast && !isUnchangedSchedule()) {
+  if ((isPastDate || isPastOneTime) && !isUnchangedSchedule()) {
     event.preventDefault();
     scheduleError.hidden = false;
     dateField.setCustomValidity(scheduleError.textContent.trim());

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from .models import Reminder, WEEKDAY_LABELS
+from .recurrence import next_occurrence
 
 
 class ReminderForm(forms.Form):
@@ -96,9 +97,10 @@ class ReminderForm(forms.Form):
         start_at = timezone.make_aware(
             datetime.combine(reminder_date, reminder_time), reminder_timezone
         )
-
+        now = timezone.now()
         unchanged_start = self.instance is not None and start_at == self.instance.start_at
-        if start_at <= timezone.now() and not unchanged_start:
+        local_today = timezone.localtime(now, reminder_timezone).date()
+        if reminder_date < local_today and not unchanged_start:
             self.add_error("date", "Geçmiş bir tarih ve saat seçemezsin.")
 
         if recurrence_type == Reminder.RecurrenceType.WEEKLY:
@@ -109,4 +111,20 @@ class ReminderForm(forms.Form):
             cleaned_data["recurrence_days"] = []
 
         cleaned_data["start_at"] = start_at
+        if (
+            recurrence_type == Reminder.RecurrenceType.ONCE
+            and start_at <= now
+            and not unchanged_start
+        ):
+            self.add_error("time", "Tek seferlik hatırlatıcı için ileri bir saat seç.")
+
+        if recurrence_type and (
+            recurrence_type != Reminder.RecurrenceType.WEEKLY or recurrence_days
+        ):
+            cleaned_data["next_run_at"] = next_occurrence(
+                start_at,
+                recurrence_type,
+                cleaned_data["recurrence_days"],
+                after=now,
+            )
         return cleaned_data

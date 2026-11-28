@@ -32,7 +32,7 @@ def create_reminder(user, cleaned_data):
         timezone=settings.TIME_ZONE,
         recurrence_type=cleaned_data["recurrence_type"],
         recurrence_days=cleaned_data["recurrence_days"],
-        next_run_at=cleaned_data["start_at"],
+        next_run_at=cleaned_data["next_run_at"],
     )
     reminder.save()
     return reminder
@@ -43,7 +43,7 @@ def update_reminder(reminder, cleaned_data):
     reminder.title = cleaned_data["title"]
     reminder.description = cleaned_data["description"]
     reminder.start_at = cleaned_data["start_at"]
-    reminder.next_run_at = cleaned_data["start_at"]
+    reminder.next_run_at = cleaned_data["next_run_at"]
     reminder.recurrence_type = cleaned_data["recurrence_type"]
     reminder.recurrence_days = cleaned_data["recurrence_days"]
     reminder.timezone = settings.TIME_ZONE

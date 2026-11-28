@@ -35,7 +35,7 @@
             </div>
           {% endif %}
         {% endfor %}
-        <p class="field-error schedule-error" data-schedule-error role="alert" hidden>Geçmiş bir tarih ve saat seçemezsin.</p>
+        <p class="field-error schedule-error" data-schedule-error role="alert" hidden>Geçmiş başlangıç tarihi seçemezsin. Tek seferlik hatırlatıcıda saat ileri olmalı.</p>
         <div class="form-actions">
           <button class="button" type="submit">{% if is_edit %}Değişiklikleri kaydet{% else %}Hatırlatıcıyı ekle{% endif %}</button>
           <a class="cancel-link" href="{% url 'reminders:list' %}">İptal</a>

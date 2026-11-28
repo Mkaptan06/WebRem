@@ -1,5 +1,7 @@
 """Hatırlatıcı CRUD ve sahiplik testleri."""
-from datetime import timedelta
+from datetime import datetime, time, timedelta
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -73,7 +75,56 @@ class ReminderFlowTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Geçmiş bir tarih ve saat seçemezsin.")
+        self.assertContains(response, "Tek seferlik hatırlatıcı için ileri bir saat seç.")
+        self.assertFalse(Reminder.objects.exists())
+
+    def test_weekly_repeat_with_past_time_uses_next_selected_weekday(self):
+        reminder_timezone = ZoneInfo("Europe/Istanbul")
+        fixed_now = datetime(2026, 11, 28, 21, 54, tzinfo=reminder_timezone)
+        next_weekday = (fixed_now.weekday() + 3) % 7
+        next_run_date = fixed_now.date() + timedelta(days=3)
+        expected_next_run = datetime.combine(
+            next_run_date, time(20, 0), reminder_timezone
+        )
+
+        with patch("apps.reminders.forms.timezone.now", return_value=fixed_now):
+            response = self.client.post(
+                reverse("reminders:create"),
+                {
+                    "title": "Haftalık tekrar",
+                    "description": "",
+                    "date": fixed_now.strftime("%Y-%m-%d"),
+                    "time": "20:00",
+                    "recurrence_type": "weekly",
+                    "recurrence_days": [str(fixed_now.weekday()), str(next_weekday)],
+                },
+            )
+
+        self.assertRedirects(response, reverse("reminders:list"))
+        reminder = Reminder.objects.get()
+        self.assertEqual(reminder.start_at, datetime.combine(
+            fixed_now.date(), time(20, 0), reminder_timezone
+        ))
+        self.assertEqual(reminder.next_run_at, expected_next_run)
+
+    def test_one_time_repeat_still_rejects_a_past_time_today(self):
+        reminder_timezone = ZoneInfo("Europe/Istanbul")
+        fixed_now = datetime(2026, 11, 28, 21, 54, tzinfo=reminder_timezone)
+
+        with patch("apps.reminders.forms.timezone.now", return_value=fixed_now):
+            response = self.client.post(
+                reverse("reminders:create"),
+                {
+                    "title": "Tek seferlik",
+                    "description": "",
+                    "date": fixed_now.strftime("%Y-%m-%d"),
+                    "time": "20:00",
+                    "recurrence_type": "once",
+                },
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Tek seferlik hatırlatıcı için ileri bir saat seç.")
         self.assertFalse(Reminder.objects.exists())
 
     def test_title_and_description_length_limits(self):
