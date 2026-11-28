@@ -78,7 +78,11 @@ DATABASES = {
         "PASSWORD": unquote(database_url.password or ""),
         "HOST": database_url.hostname or "",
         "PORT": str(database_url.port or 5432),
-        "OPTIONS": {"sslmode": query_options.get("sslmode", "require")},
+        "OPTIONS": {
+            "sslmode": query_options.get("sslmode", "require"),
+            # Supabase transaction pooler'ında prepared statement kullanma.
+            "prepare_threshold": 0,
+        },
         "CONN_MAX_AGE": 0,
     }
 }
