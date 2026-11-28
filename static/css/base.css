@@ -82,11 +82,15 @@ button, input { font: inherit; }
 .reminder-description { margin: 9px 0 0; color: var(--color-muted); }
 .reminder-when { margin: 13px 0 0; font-weight: 650; }
 .reminder-repeat { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; }
-.reminder-actions { display: flex; align-items: center; gap: 15px; flex-shrink: 0; }
+.reminder-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px 15px; flex-shrink: 0; }
 .reminder-actions form { margin: 0; }
 .text-action { border: 0; padding: 4px 0; background: transparent; color: var(--color-primary); cursor: pointer; font: inherit; font-size: 0.9rem; font-weight: 650; text-decoration: none; }
 .text-action:hover { text-decoration: underline; }
 .text-danger { color: var(--color-danger); }
+.history-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.history-entry { border: 1px solid var(--color-border); border-radius: 10px; padding: 16px 18px; background: var(--color-surface); }
+.history-entry p { margin: 4px 0 0; color: var(--color-muted); font-size: 0.9rem; }
+.history-pagination { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 24px; }
 .page-title-row { align-items: center; margin-bottom: 28px; }
 .page-title-row h1 { margin: 0; font-size: clamp(2rem, 5vw, 2.8rem); letter-spacing: -0.05em; }
 .page-subtitle { margin: 8px 0 0; color: var(--color-muted); }

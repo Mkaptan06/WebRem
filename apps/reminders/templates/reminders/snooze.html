@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Hatırlatıcıyı ertele — Webrem{% endblock %}
+
+{% block content %}
+  <section class="auth-layout reminder-form-layout">
+    <div class="auth-card reminder-form-card">
+      <p class="eyebrow">Hatırlatıcıyı ertele</p>
+      <h1>{{ reminder.title }}</h1>
+      <p class="form-intro">Bu tekrarı ileri bir tarih ve saate al. Genel tekrar düzenin değişmez.</p>
+      <form method="post" class="auth-form reminder-form">
+        {% csrf_token %}
+        <input type="hidden" name="occurrence_id" value="{{ occurrence.pk }}">
+        {% for field in form %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+          </div>
+        {% endfor %}
+        {% for error in form.non_field_errors %}<p class="form-errors" role="alert">{{ error }}</p>{% endfor %}
+        <div class="form-actions">
+          <button class="button" type="submit">Ertele</button>
+          <a class="cancel-link" href="{% url 'reminders:list' %}">İptal</a>
+        </div>
+      </form>
+    </div>
+  </section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Gerçekleşme geçmişi — Webrem{% endblock %}
+
+{% block content %}
+  <section class="reminders-page">
+    <div class="section-heading page-title-row">
+      <div>
+        <p class="eyebrow">Gerçekleşme geçmişi</p>
+        <h1>{{ reminder.title }}</h1>
+        <p class="page-subtitle">Hatırlatıcının önceki tekrarları ve işlemleri.</p>
+      </div>
+      <a class="secondary-link" href="{% url 'reminders:list' %}">Hatırlatıcılara dön</a>
+    </div>
+
+    {% if page_obj.object_list %}
+      <ol class="history-list">
+        {% for occurrence in page_obj %}
+          <li class="history-entry">
+            <div>
+              <strong>{{ occurrence.get_status_display }}</strong>
+              <p>Planlanan: {{ occurrence.scheduled_at|date:"j F Y" }} · {{ occurrence.scheduled_at|time:"H:i" }}</p>
+              {% if occurrence.effective_at %}
+                <p>Ertelenen zaman: {{ occurrence.effective_at|date:"j F Y" }} · {{ occurrence.effective_at|time:"H:i" }}</p>
+              {% endif %}
+              {% if occurrence.acted_at %}
+                <p>İşlem zamanı: {{ occurrence.acted_at|date:"j F Y" }} · {{ occurrence.acted_at|time:"H:i" }}</p>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+      {% if page_obj.has_other_pages %}
+        <nav class="history-pagination" aria-label="Geçmiş sayfaları">
+          {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">Önceki</a>{% endif %}
+          <span>Sayfa {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+          {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}">Sonraki</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">
+        <h2>Henüz işlem geçmişi yok.</h2>
+        <p>Hatırlatıcı tekrarları burada görünecek.</p>
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}

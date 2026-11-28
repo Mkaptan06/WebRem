@@ -2,8 +2,10 @@
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.utils import timezone
 
-from .models import Reminder
+from .models import Reminder, ReminderOccurrence
+from .recurrence import next_occurrence
 
 
 MAX_REMINDERS_PER_USER = 10
@@ -15,6 +17,10 @@ REMINDER_LIMIT_MESSAGE = (
 
 class ReminderLimitReached(Exception):
     """Kullanıcının silinmemiş hatırlatıcı sınırına ulaştığını belirtir."""
+
+
+class NoPendingOccurrence(Exception):
+    """Hatırlatıcının işlenebilir bir gerçekleşmesi olmadığını belirtir."""
 
 
 @transaction.atomic
@@ -35,17 +41,122 @@ def create_reminder(user, cleaned_data):
         next_run_at=cleaned_data["next_run_at"],
     )
     reminder.save()
+    ReminderOccurrence.objects.create(
+        reminder=reminder,
+        scheduled_at=reminder.next_run_at,
+    )
     return reminder
 
 
 @transaction.atomic
 def update_reminder(reminder, cleaned_data):
+    reminder = Reminder.objects.select_for_update().get(
+        pk=reminder.pk,
+        user_id=reminder.user_id,
+    )
+    schedule_changed = (
+        reminder.start_at.replace(second=0, microsecond=0)
+        != cleaned_data["start_at"].replace(second=0, microsecond=0)
+        or reminder.recurrence_type != cleaned_data["recurrence_type"]
+        or reminder.recurrence_days != cleaned_data["recurrence_days"]
+    )
     reminder.title = cleaned_data["title"]
     reminder.description = cleaned_data["description"]
-    reminder.start_at = cleaned_data["start_at"]
-    reminder.next_run_at = cleaned_data["next_run_at"]
-    reminder.recurrence_type = cleaned_data["recurrence_type"]
-    reminder.recurrence_days = cleaned_data["recurrence_days"]
     reminder.timezone = settings.TIME_ZONE
+    if schedule_changed:
+        now = timezone.now()
+        ReminderOccurrence.objects.filter(
+            reminder=reminder,
+            status=ReminderOccurrence.Status.PENDING,
+        ).update(
+            status=ReminderOccurrence.Status.CANCELLED,
+            acted_at=now,
+            updated_at=now,
+        )
+        reminder.start_at = cleaned_data["start_at"]
+        reminder.next_run_at = cleaned_data["next_run_at"]
+        reminder.recurrence_type = cleaned_data["recurrence_type"]
+        reminder.recurrence_days = cleaned_data["recurrence_days"]
+        reminder.status = Reminder.Status.ACTIVE
     reminder.save()
+    if schedule_changed:
+        ReminderOccurrence.objects.create(
+            reminder=reminder,
+            scheduled_at=reminder.next_run_at,
+        )
+    return reminder
+
+
+def _advance_to_next_occurrence(reminder, occurrence, *, now):
+    after = max(now, occurrence.scheduled_at)
+    next_run_at = next_occurrence(
+        reminder.start_at,
+        reminder.recurrence_type,
+        reminder.recurrence_days,
+        after=after,
+    )
+    reminder.next_run_at = next_run_at
+    reminder.save(update_fields=("next_run_at", "updated_at"))
+    ReminderOccurrence.objects.create(
+        reminder=reminder,
+        scheduled_at=next_run_at,
+    )
+
+
+@transaction.atomic
+def record_occurrence_action(reminder, action, *, occurrence_id, snooze_until=None):
+    reminder = Reminder.objects.select_for_update().get(
+        pk=reminder.pk,
+        user_id=reminder.user_id,
+    )
+    if reminder.status != Reminder.Status.ACTIVE:
+        raise NoPendingOccurrence
+    occurrence = (
+        ReminderOccurrence.objects.select_for_update()
+        .filter(
+            pk=occurrence_id,
+            reminder=reminder,
+            status=ReminderOccurrence.Status.PENDING,
+        )
+        .first()
+    )
+    if occurrence is None:
+        raise NoPendingOccurrence
+
+    now = timezone.now()
+    if action == ReminderOccurrence.Status.SNOOZED:
+        if snooze_until is None or snooze_until <= now:
+            raise ValueError("Erteleme için ileri bir tarih ve saat seç.")
+        occurrence.status = ReminderOccurrence.Status.SNOOZED
+        occurrence.effective_at = snooze_until
+        occurrence.acted_at = now
+        occurrence.save(
+            update_fields=("status", "effective_at", "acted_at", "updated_at")
+        )
+        reminder.next_run_at = snooze_until
+        reminder.save(update_fields=("next_run_at", "updated_at"))
+        ReminderOccurrence.objects.create(
+            reminder=reminder,
+            scheduled_at=occurrence.scheduled_at,
+            effective_at=snooze_until,
+        )
+        return reminder
+
+    if action not in {
+        ReminderOccurrence.Status.DONE,
+        ReminderOccurrence.Status.NOT_DONE,
+    }:
+        raise ValueError("Geçersiz hatırlatıcı işlemi.")
+
+    occurrence.status = action
+    occurrence.acted_at = now
+    occurrence.save(update_fields=("status", "acted_at", "updated_at"))
+
+    if reminder.recurrence_type == Reminder.RecurrenceType.ONCE:
+        if action == ReminderOccurrence.Status.DONE:
+            reminder.status = Reminder.Status.COMPLETED
+            reminder.save(update_fields=("status", "updated_at"))
+        return reminder
+
+    _advance_to_next_occurrence(reminder, occurrence, now=now)
     return reminder

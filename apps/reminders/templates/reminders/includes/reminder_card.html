@@ -2,7 +2,7 @@
   <div class="reminder-main">
     <div class="reminder-heading">
       <h3>{{ reminder.title }}</h3>
-      {% if reminder.is_overdue %}<span class="status-pill status-overdue">Gecikti</span>{% else %}<span class="status-pill">Aktif</span>{% endif %}
+      {% if reminder.status == "completed" %}<span class="status-pill">Tamamlandı</span>{% elif reminder.status == "paused" %}<span class="status-pill">Pasif</span>{% elif reminder.is_overdue %}<span class="status-pill status-overdue">Gecikti</span>{% elif not reminder.pending_occurrences %}<span class="status-pill">Yapılmadı · yeniden planla</span>{% else %}<span class="status-pill">Aktif</span>{% endif %}
     </div>
     {% if reminder.description %}<p class="reminder-description">{{ reminder.description|truncatechars:180 }}</p>{% endif %}
     <p class="reminder-when">
@@ -11,6 +11,20 @@
     <p class="reminder-repeat">{{ reminder.recurrence_summary }}</p>
   </div>
   <div class="reminder-actions">
+    <a class="text-action" href="{% url 'reminders:history' reminder.id %}">Geçmiş</a>
+    {% if reminder.status == "active" and reminder.pending_occurrences %}
+      <form method="post" action="{% url 'reminders:done' reminder.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="occurrence_id" value="{{ reminder.pending_occurrences.0.pk }}">
+        <button class="text-action" type="submit">Yaptım</button>
+      </form>
+      <form method="post" action="{% url 'reminders:not_done' reminder.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="occurrence_id" value="{{ reminder.pending_occurrences.0.pk }}">
+        <button class="text-action" type="submit">Yapmadım</button>
+      </form>
+      <a class="text-action" href="{% url 'reminders:snooze' reminder.id %}">Ertele</a>
+    {% endif %}
     <a class="text-action" href="{% url 'reminders:edit' reminder.id %}">Düzenle</a>
     <form method="post" action="{% url 'reminders:delete' reminder.id %}" onsubmit="return confirm('Bu hatırlatıcıyı silmek istiyor musun?');">
       {% csrf_token %}

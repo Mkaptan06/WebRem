@@ -1,5 +1,5 @@
 """Hatırlatıcı oluşturma ve düzenleme doğrulamaları."""
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from django import forms
@@ -98,14 +98,21 @@ class ReminderForm(forms.Form):
             datetime.combine(reminder_date, reminder_time), reminder_timezone
         )
         now = timezone.now()
-        unchanged_start = self.instance is not None and start_at == self.instance.start_at
+        unchanged_start = (
+            self.instance is not None
+            and start_at.replace(second=0, microsecond=0)
+            == self.instance.start_at.replace(second=0, microsecond=0)
+        )
         local_today = timezone.localtime(now, reminder_timezone).date()
         if reminder_date < local_today and not unchanged_start:
             self.add_error("date", "Geçmiş bir tarih ve saat seçemezsin.")
 
         if recurrence_type == Reminder.RecurrenceType.WEEKLY:
             if not recurrence_days:
-                self.add_error("recurrence_days", "Haftalık tekrar için en az bir gün seç.")
+                self.add_error(
+                    "recurrence_days",
+                    "Haftalık tekrar için en az bir gün seç.",
+                )
             cleaned_data["recurrence_days"] = [int(day) for day in recurrence_days]
         else:
             cleaned_data["recurrence_days"] = []
@@ -127,4 +134,46 @@ class ReminderForm(forms.Form):
                 cleaned_data["recurrence_days"],
                 after=now,
             )
+        return cleaned_data
+
+
+class SnoozeForm(forms.Form):
+    date = forms.DateField(
+        label="Yeni tarih",
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        input_formats=["%Y-%m-%d"],
+    )
+    time = forms.TimeField(
+        label="Yeni saat",
+        widget=forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+        input_formats=["%H:%M"],
+    )
+
+    def __init__(self, *args, reminder, **kwargs):
+        self.reminder = reminder
+        super().__init__(*args, **kwargs)
+        reminder_timezone = ZoneInfo(reminder.timezone)
+        suggested_time = timezone.localtime(
+            timezone.now() + timedelta(hours=1), reminder_timezone
+        )
+        self.fields["date"].initial = suggested_time.date()
+        self.fields["date"].widget.attrs["min"] = timezone.localtime(
+            timezone.now(), reminder_timezone
+        ).strftime("%Y-%m-%d")
+        self.fields["time"].initial = suggested_time.strftime("%H:%M")
+
+    def clean(self):
+        cleaned_data = super().clean()
+        selected_date = cleaned_data.get("date")
+        selected_time = cleaned_data.get("time")
+        if selected_date is None or selected_time is None:
+            return cleaned_data
+
+        reminder_timezone = ZoneInfo(self.reminder.timezone)
+        snooze_until = timezone.make_aware(
+            datetime.combine(selected_date, selected_time), reminder_timezone
+        )
+        if snooze_until <= timezone.now():
+            self.add_error("time", "Erteleme için ileri bir tarih ve saat seç.")
+        cleaned_data["snooze_until"] = snooze_until
         return cleaned_data

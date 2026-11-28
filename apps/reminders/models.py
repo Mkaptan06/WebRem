@@ -86,23 +86,87 @@ class Reminder(models.Model):
         super().clean()
 
         if self.start_at and not timezone.is_aware(self.start_at):
-            raise ValidationError({"start_at": "Tarih ve saat bilgisi saat dilimi içermelidir."})
+            raise ValidationError(
+                {"start_at": "Tarih ve saat bilgisi saat dilimi içermelidir."}
+            )
         if self.next_run_at and not timezone.is_aware(self.next_run_at):
-            raise ValidationError({"next_run_at": "Sonraki çalışma zamanı saat dilimi içermelidir."})
+            raise ValidationError(
+                {"next_run_at": "Sonraki çalışma zamanı saat dilimi içermelidir."}
+            )
 
         if self.recurrence_type == self.RecurrenceType.WEEKLY:
             if not self.recurrence_days:
-                raise ValidationError({"recurrence_days": "Haftalık tekrar için en az bir gün seç."})
+                raise ValidationError(
+                    {"recurrence_days": "Haftalık tekrar için en az bir gün seç."}
+                )
             if any(day not in WEEKDAY_LABELS for day in self.recurrence_days):
-                raise ValidationError({"recurrence_days": "Geçersiz haftanın günü seçildi."})
+                raise ValidationError(
+                    {"recurrence_days": "Geçersiz haftanın günü seçildi."}
+                )
         elif self.recurrence_days:
-            raise ValidationError({"recurrence_days": "Haftanın günleri yalnızca haftalık tekrarda seçilebilir."})
+            raise ValidationError(
+                {
+                    "recurrence_days": (
+                        "Haftanın günleri yalnızca haftalık tekrarda seçilebilir."
+                    )
+                }
+            )
 
         try:
             ZoneInfo(self.timezone)
         except (TypeError, ZoneInfoNotFoundError):
-            raise ValidationError({"timezone": "Geçerli bir saat dilimi seçilmelidir."}) from None
+            raise ValidationError(
+                {"timezone": "Geçerli bir saat dilimi seçilmelidir."}
+            ) from None
 
     def save(self, *args, **kwargs):
         self.full_clean()
         return super().save(*args, **kwargs)
+
+
+class ReminderOccurrence(models.Model):
+    """Tek bir planlı çalışmanın ve kullanıcı işleminin geçmişi."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Bekliyor"
+        DONE = "done", "Yapıldı"
+        NOT_DONE = "not_done", "Yapılmadı"
+        SNOOZED = "snoozed", "Ertelendi"
+        CANCELLED = "cancelled", "İptal edildi"
+
+    reminder = models.ForeignKey(
+        Reminder,
+        on_delete=models.CASCADE,
+        related_name="occurrences",
+    )
+    scheduled_at = models.DateTimeField()
+    effective_at = models.DateTimeField(null=True, blank=True)
+    status = models.CharField(
+        max_length=12,
+        choices=Status.choices,
+        default=Status.PENDING,
+    )
+    acted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("scheduled_at", "created_at")
+        indexes = [
+            models.Index(
+                fields=("reminder", "status", "created_at"),
+                name="occ_rem_status_created_idx",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.reminder}: {self.get_status_display()}"
+
+    def clean(self):
+        super().clean()
+        for field in ("scheduled_at", "effective_at", "acted_at"):
+            value = getattr(self, field)
+            if value and not timezone.is_aware(value):
+                raise ValidationError(
+                    {field: "Tarih ve saat bilgisi saat dilimi içermelidir."}
+                )
